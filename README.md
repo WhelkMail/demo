@@ -4,8 +4,9 @@ A static, backend-free preview of [WhelkMail](https://github.com/WhelkMail/Whelk
 
 You can try the demo on [demo.whelkmail.eu](https://demo.whelkmail.eu)
 
-The demo reuses the real UI (including the 1.5.0 configuration export/import
-release) but replaces every API call with an in-memory mock.
+The demo reuses the real UI (including the 1.6.0 read/unread actions, dark
+mode and optional IMAP folder view) but replaces every API call with an
+in-memory mock.
 There is no Pages Function, no D1, no R2, no IMAP/SMTP and no network access:
 the browser cannot reach any mail server or read any real data.
 
@@ -26,8 +27,11 @@ This repository does not copy the application source. The build script:
 4. builds a plain static site into `dist/`.
 
 Every message, address and attachment is fake and uses `example.com` /
-`example.org` domains. Sending, deleting, labels and search only change the
-in-memory state of the current tab.
+`example.org` domains. Sending, deleting, labels, search, read state and IMAP
+folder creation/moves only change the in-memory state of the current tab. The
+demo starts with **Show IMAP folders** enabled so the optional folder view is
+visible; turn it off in Settings -> General -> Layout to try the label-first
+layout.
 
 ## Build locally
 

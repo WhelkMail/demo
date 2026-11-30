@@ -5,6 +5,7 @@ import type {
   Contact,
   DraftPayload,
   Folder,
+  FolderInfo,
   Label,
   MailFilter,
   Mailbox,
@@ -19,6 +20,7 @@ import type {
 import {
   accounts as seedAccounts,
   contacts as seedContacts,
+  folders as seedFolders,
   filters as seedFilters,
   labels as seedLabels,
   makeMessage,
@@ -39,6 +41,7 @@ interface DemoState {
   labels: Label[]
   contacts: Contact[]
   filters: MailFilter[]
+  folders: FolderInfo[]
   settings: typeof seedSettings
   update: typeof updateStatus
   messages: MessageDetail[]
@@ -49,6 +52,7 @@ const state: DemoState = {
   labels: seedLabels.map((label) => ({ ...label })),
   contacts: seedContacts.map((contact) => ({ ...contact })),
   filters: seedFilters.map((filter) => ({ ...filter })),
+  folders: seedFolders.map((folder) => ({ ...folder })),
   settings: { ...seedSettings },
   update: { ...updateStatus },
   messages: seedMessages.map((message) => ({ ...message })),
@@ -257,13 +261,62 @@ function messageActions(body: {
     } else if (action === 'spam') {
       state.messages[index] = { ...state.messages[index], folder: 'spam' }
       moved += 1
-    } else if (action === 'move' && (target === 'inbox' || target === 'spam')) {
+    } else if (
+      action === 'move' &&
+      (target === 'inbox' || target === 'spam' || (typeof target === 'string' && target.startsWith('c:')))
+    ) {
       state.messages[index] = { ...state.messages[index], folder: target }
       moved += 1
     }
   }
 
   return { ok: true, moved, skipped: [], errors: [] }
+}
+
+function messageSeen(body: {
+  ids?: unknown
+  accountId?: unknown
+  folder?: unknown
+  seen?: unknown
+}): { ok: boolean; updated: number; errors: { ids: string[]; message: string }[] } {
+  const seen = body.seen === true
+  const errors: { ids: string[]; message: string }[] = []
+  let updated = 0
+  const apply = (message: MessageDetail): void => {
+    const account = state.accounts.find((item) => item.id === message.accountId)
+    if (message.folder === 'draft') {
+      errors.push({ ids: [message.id], message: 'Drafts have no read state' })
+      return
+    }
+    if (!account || account.kind !== 'imap') {
+      errors.push({
+        ids: [message.id],
+        message: 'Send-only accounts do not keep a read state',
+      })
+      return
+    }
+    message.unread = !seen
+    updated += 1
+  }
+
+  if (Array.isArray(body.ids)) {
+    const ids = new Set(
+      body.ids.filter((id): id is string => typeof id === 'string'),
+    )
+    for (const message of state.messages) {
+      if (ids.has(message.id)) {
+        apply(message)
+      }
+    }
+  } else if (typeof body.accountId === 'string' && typeof body.folder === 'string') {
+    for (const message of state.messages) {
+      if (message.accountId === body.accountId && message.folder === body.folder) {
+        apply(message)
+      }
+    }
+  }
+
+  return { ok: true, updated, errors }
 }
 
 function sendMessage(body: {
@@ -478,6 +531,8 @@ function handle(
     action?: unknown
     target?: unknown
     ids?: unknown
+    seen?: unknown
+    folder?: unknown
     accountId?: unknown
     fromEmail?: unknown
     to?: unknown
@@ -798,6 +853,33 @@ function handle(
     return json({ filter: state.filters[index] })
   }
 
+  if (path === '/api/folders') {
+    if (method === 'POST') {
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      const accountId = typeof body.accountId === 'string' ? body.accountId : ''
+      const account = state.accounts.find((item) => item.id === accountId)
+      if (!name || !account || account.kind !== 'imap') {
+        return json({ error: 'Folder not available in the demo' }, 400)
+      }
+      const key = `c:${encodeURIComponent(name)}`
+      if (!state.folders.some((folder) => folder.key === key)) {
+        state.folders.push({
+          key,
+          name,
+          flags: [],
+          special: null,
+          selectable: true,
+        })
+      }
+      return json({ ok: true, name })
+    }
+    const accountId = query.get('accountId') ?? ''
+    const account = state.accounts.find((item) => item.id === accountId)
+    return json({
+      folders: account?.kind === 'imap' ? state.folders : [],
+    })
+  }
+
   if (path === '/api/settings') {
     if (method === 'PATCH') {
       state.settings = {
@@ -850,6 +932,10 @@ function handle(
 
   if (path === '/api/messages/actions' && method === 'POST') {
     return json(messageActions(body))
+  }
+
+  if (path === '/api/messages/seen' && method === 'POST') {
+    return json(messageSeen(body))
   }
 
   if (path === '/api/messages/send' && method === 'POST') {
@@ -906,6 +992,10 @@ function handle(
     const id = decodeURIComponent(messageOne[1])
     const message = state.messages.find((item) => item.id === id)
     if (!message) return json({ error: 'Message not found' }, 404)
+    const account = state.accounts.find((item) => item.id === message.accountId)
+    if (account?.kind === 'imap' && message.folder !== 'draft') {
+      message.unread = false
+    }
     return json({ message })
   }
 
