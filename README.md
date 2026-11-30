@@ -29,9 +29,8 @@ This repository does not copy the application source. The build script:
 Every message, address and attachment is fake and uses `example.com` /
 `example.org` domains. Sending, deleting, labels, search, read state and IMAP
 folder creation/moves only change the in-memory state of the current tab. The
-demo starts with **Show IMAP folders** enabled so the optional folder view is
-visible; turn it off in Settings -> General -> Layout to try the label-first
-layout.
+demo starts with **Show IMAP folders** off, matching the real default; enable it
+in Settings -> General -> Layout to try the optional folder view.
 
 ## Build locally
 
