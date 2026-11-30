@@ -1,6 +1,7 @@
 import type {
   Account,
   AppSettings,
+  FolderInfo,
   Contact,
   HealthStatus,
   Label,
@@ -97,6 +98,16 @@ export const accounts: Account[] = [
     driveConnected: false,
     r2Available: true,
     createdAt: '2025-03-02T11:30:00.000Z',
+  },
+]
+
+export const folders: FolderInfo[] = [
+  {
+    key: 'c:Receipts',
+    name: 'Receipts',
+    flags: [],
+    special: null,
+    selectable: true,
   },
 ]
 
@@ -218,6 +229,7 @@ export const settings: AppSettings = {
   allowRemoteImages: false,
   metadataRetentionDays: 90,
   contactAutoAdd: true,
+  showImapFolders: true,
   autoReplyMode: 'shared',
   autoReplyEnabled: false,
   autoReplySubject: 'Out of office',
@@ -289,6 +301,7 @@ export function makeMessage(account: Account, seed: MessageSeed): MessageDetail 
     threadParticipants: seed.threadParticipants,
     aliasAddresses: seed.aliasAddresses ?? [],
     verifiedDomains: seed.verifiedDomains ?? [],
+    forwarding: seed.forwarding ?? [],
     messageId: seed.messageId ?? `<${seed.id}@demo.example>`,
     references: seed.references ?? null,
     text: seed.text,
@@ -490,6 +503,26 @@ export const seedMessages: MessageDetail[] = [
     subject: 'Print quote',
     date: hoursAgo(22),
     text: 'Please find the quote for printing the catalogue attached. We remain at your disposal.',
+  }),
+  makeMessage(imap, {
+    id: 'm-receipt-february',
+    folder: 'c:Receipts',
+    threadKey: 't-receipt-february',
+    from: { name: 'Billing Studio', email: 'billing@example.org' },
+    subject: 'Receipt February 2026',
+    date: hoursAgo(120),
+    text: 'Receipt for the February subscription. A demo message in a custom IMAP folder.',
+    labelIds: ['l-invoices'],
+  }),
+  makeMessage(imap, {
+    id: 'm-receipt-january',
+    folder: 'c:Receipts',
+    threadKey: 't-receipt-january',
+    from: { name: 'Billing Studio', email: 'billing@example.org' },
+    subject: 'Receipt January 2026',
+    date: hoursAgo(800),
+    text: 'Receipt for the January subscription. A demo message in a custom IMAP folder.',
+    labelIds: ['l-invoices'],
   }),
 ]
 
