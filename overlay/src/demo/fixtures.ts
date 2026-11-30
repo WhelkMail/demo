@@ -229,7 +229,7 @@ export const settings: AppSettings = {
   allowRemoteImages: false,
   metadataRetentionDays: 90,
   contactAutoAdd: true,
-  showImapFolders: true,
+  showImapFolders: false,
   autoReplyMode: 'shared',
   autoReplyEnabled: false,
   autoReplySubject: 'Out of office',
